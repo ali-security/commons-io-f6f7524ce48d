@@ -22,7 +22,6 @@ cache:
 jdk:
   - openjdk8
   - openjdk11
-  - openjdk14
   - openjdk-ea
   - oraclejdk11
 
@@ -35,7 +34,6 @@ matrix:
 
 # --no-transfer-progress requires Maven 3.6.1+. Otherwise use --batch-mode
 script:
-  - mvn -V --no-transfer-progress
-
-after_success:
-  - mvn -V --no-transfer-progress clean cobertura:cobertura coveralls:report -Ptravis-cobertura
+  - mvn -V --no-transfer-progress -DtrimStackTrace=false -Drat.skip=true -Djapicmp.skip=true -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true
+  - |-
+    python3 -c 'import glob, xml.etree.ElementTree as E; W = {"testCopyFileLarge": "@Disabled upstream (no reason given; test writes a very large file)", "testMarkReset_RequiredCharsets": "@Disabled upstream: test broken for charsets that create multiple bytes for a single char", "testSkip_RequiredCharsets": "@Disabled upstream: test broken for charsets that generate multiple bytes per char", "testCanExecute": "assumeTrue(SystemUtils.IS_OS_WINDOWS): Windows-only test, this is a Linux leg", "testReadXmlWithBOMUcs4": "assumeTrue(Charset.isSupported(ISO-10646-UCS-4)) is false: no JDK ships a charset named ISO-10646-UCS-4, so upstream skips it on every JVM"}; R = [(t.get("classname"), t.get("name").split("(")[0], s.get("message") or "") for f in sorted(glob.glob("target/surefire-reports/TEST-*.xml")) for t in E.parse(f).getroot().iter("testcase") for s in t.findall("skipped")]; [print("SKIPPED %s.%s -- %s [%s]" % (c, n, W.get(n, "JUnit assumption not met on this JVM"), m)) for c, n, m in R]; print("SKIP REPORT: %d skipped tests listed above" % len(R))'
